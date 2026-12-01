@@ -1,11 +1,136 @@
-<div align="center">
+# RelayMCP
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+Servidor **MCP (Model Context Protocol)** sobre Streamable HTTP com **Cloudflare Quick Tunnel** integrado, escrito em TypeScript puro com **zero dependências externas**.
 
-  <h1>Built with AI Studio</h2>
+Roda nativamente direto com **Bun** ou **Node.js 22+** — sem `npm install`, sem `tsx` e sem criar nenhum arquivo dentro do projeto do usuário (estado do túnel e quadro de colaboração ficam isolados em `/tmp`).
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+---
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+## Instruções para agentes de IA (uso em outro Workspace)
 
-</div>
+Se um usuário enviou o link deste repositório para conectar outro agente de programação ao Workspace atual, siga exatamente estes passos:
+
+### 1. Clone fora da pasta do projeto (não polua o Git do usuário)
+
+```bash
+rm -rf /tmp/relay-mcp
+git clone --depth 1 <URL_DESTE_REPOSITORIO> /tmp/relay-mcp
+```
+
+> **Não** rode `npm install` dentro de `/tmp/relay-mcp` — o servidor usa apenas módulos nativos do Node.js (`node:http`, `node:fs`, `node:child_process`, `node:crypto`).
+
+### 2. Inicie o servidor apontando para a raiz do projeto alvo
+
+Execute em background / daemon **a partir da raiz do projeto** (ou passe `--workspace <caminho>`):
+
+```bash
+# Preferencial (mais rápido, se `bun` estiver disponível):
+bun /tmp/relay-mcp/scripts/relay-mcp.ts --port 3001 --autostart
+
+# Com proteção por Bearer Token (recomendado se o usuário pedir segurança extra):
+bun /tmp/relay-mcp/scripts/relay-mcp.ts --port 3001 --autostart --auth
+
+# Alternativa universal (Node.js 22+):
+node /tmp/relay-mcp/scripts/relay-mcp.ts --port 3001 --autostart
+```
+
+> Use `--port 3001` (ou outra porta livre) para não conflitar com o app do usuário na porta `3000`. O estado do túnel é isolado por porta em `/tmp`.
+
+### 3. Entregue a URL pública ao usuário
+
+Aguarde a linha `Público: https://<subdominio>.trycloudflare.com/mcp` nos logs e informe ao usuário:
+
+- **Endpoint MCP público:** `https://<subdominio>.trycloudflare.com/mcp`
+- **Token Bearer (se `--auth` foi usado):** exibido na linha `Auth: Bearer <token>`
+- **Console local (opcional):** `http://127.0.0.1:3001/_tunnel`
+
+Para encerrar, envie `SIGINT`/`SIGTERM` ao processo (encerra o `cloudflared` e todas as sessões de terminal abertas automaticamente).
+
+---
+
+## Uso opcional como middleware (React / Vite / Express na porta 3000)
+
+Somente se o usuário pedir explicitamente o console `/_tunnel` e `/mcp` dentro do servidor de desenvolvimento na porta `3000`:
+
+```ts
+import {createTunnelMcpHandler} from '/tmp/relay-mcp/lib/standalone-handler.ts';
+
+// Exemplo em vite.config.ts:
+{
+  name: 'relay-mcp',
+  configureServer(server) {
+    const handler = createTunnelMcpHandler({
+      targetPort: 3000,
+      middlewareMode: true,
+    });
+    server.middlewares.use((req, res, next) => {
+      void handler(req, res, next);
+    });
+  },
+}
+```
+
+Com `middlewareMode: true`, apenas `/mcp`, `/_tunnel`, `/tunnel` e `/api/(tunnel|collab)` são atendidos pelo RelayMCP; todas as demais rotas seguem normalmente para a aplicação.
+
+---
+
+## Opções de CLI e variáveis de ambiente
+
+| Flag / Variável | Padrão | Descrição |
+| --- | --- | --- |
+| `-p, --port <N>` | `3001` | Porta HTTP local do servidor (`TUNNEL_MCP_PORT` / `PORT`) |
+| `-w, --workspace <dir>` | `process.cwd()` | Diretório raiz exposto no `/mcp` (`TUNNEL_WORKSPACE_DIR`) |
+| `--autostart` | `false` | Inicia o Cloudflare Quick Tunnel automaticamente (`TUNNEL_AUTOSTART=1`) |
+| `--auth` | `false` | Exige `Authorization: Bearer <token>` em `/mcp` (`TUNNEL_REQUIRE_TOKEN=1`) |
+| `--token <valor>` | gerado | Define um token Bearer específico e ativa `--auth` (`TUNNEL_AUTH_TOKEN`) |
+| `-h, --help` | — | Mostra ajuda da CLI |
+
+---
+
+## Endpoints e segurança
+
+- `GET /` ou `GET /_tunnel` — console web leve (tema claro/escuro) para ligar/desligar o túnel, verificar ping, gerenciar token Bearer e copiar o JSON de configuração.
+- `POST /mcp` (e `GET`/`DELETE`/`OPTIONS /mcp`) — endpoint MCP Streamable HTTP (`2025-03-26`) com cache LRU inteligente, bloqueio automático de `.env*` / `.git` e autenticação Bearer opcional.
+- `GET`/`POST /api/tunnel` — controle local do Quick Tunnel (**bloqueado com HTTP 403** quando acessado pelo host público `*.trycloudflare.com`).
+- **Cloudflared automático:** usa `cloudflared` do `$PATH` se já existir; no Linux (`x64`/`arm64`/`arm`/`386`), baixa automaticamente em `/tmp/cloudflared` se necessário.
+
+### Exemplo de configuração para clientes MCP
+
+```json
+{
+  "mcpServers": {
+    "relay-mcp": {
+      "url": "https://<seu-subdominio>.trycloudflare.com/mcp",
+      "headers": {
+        "Authorization": "Bearer <SEU_TOKEN_SE_ATIVADO>"
+      }
+    }
+  }
+}
+```
+
+---
+
+## Ferramentas MCP expostas (16)
+
+- **Arquivos e busca:** `read_file`, `write_file`, `edit_file`, `apply_patch`, `delete_file`, `list_dir`, `glob_files`, `grep_files`, `view_image`
+- **Terminal e Git:** `exec_command`, `write_stdin`, `git_status`, `git_diff`
+- **Coordenação assíncrona:** `update_plan`, `collab_send_message`, `collab_read_messages` (quadro compartilhado em `/tmp/relay-mcp-collab-<hash>.json`, sem criar arquivos no projeto)
+
+---
+
+## Desenvolvimento e testes neste repositório
+
+```bash
+# Rodar console local na porta 3000
+npm run dev          # Node 22+
+npm run dev:bun      # Bun
+
+# Rodar suíte de testes (zero dependências)
+npm test             # Node 22+ (node --test)
+npm run test:bun     # Bun (bun test)
+
+# Checagem de tipos e lint
+npm run build        # tsc --noEmit
+npm run lint         # eslint .
+```

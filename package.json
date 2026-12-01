@@ -1,0 +1,21 @@
+{
+  "name": "relay-mcp",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/relay-mcp.ts --port 3000",
+    "dev:bun": "bun scripts/relay-mcp.ts --port 3000",
+    "start": "node scripts/relay-mcp.ts --port 3000",
+    "build": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "node --test lib/*.test.ts",
+    "test:bun": "bun test lib/"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "eslint": "9.39.1",
+    "typescript": "5.9.3",
+    "typescript-eslint": "^8.74.0"
+  }
+}

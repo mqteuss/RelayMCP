@@ -1,0 +1,6 @@
+{
+  "name": "TunnelMCP Console",
+  "description": "Local and Cloudflare Quick Tunnel MCP server console with live Streamable HTTP inspector.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
