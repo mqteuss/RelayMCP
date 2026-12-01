@@ -21,17 +21,17 @@ git clone --depth 1 <URL_DESTE_REPOSITORIO> /tmp/relay-mcp
 
 ### 2. Inicie o servidor apontando para a raiz do projeto alvo
 
-Execute em background / daemon **a partir da raiz do projeto** (ou passe `--workspace <caminho>`):
+Execute em background / daemon **a partir da raiz do projeto** (ou passe `--workspace <caminho>`). **O Bearer Token começa desativado por padrão** — só passe `--auth` se o usuário pedir explicitamente autenticação por token:
 
 ```bash
 # Preferencial (mais rápido, se `bun` estiver disponível):
 bun /tmp/relay-mcp/scripts/relay-mcp.ts --port 3001 --autostart
 
-# Com proteção por Bearer Token (recomendado se o usuário pedir segurança extra):
-bun /tmp/relay-mcp/scripts/relay-mcp.ts --port 3001 --autostart --auth
-
 # Alternativa universal (Node.js 22+):
 node /tmp/relay-mcp/scripts/relay-mcp.ts --port 3001 --autostart
+
+# Opcional (apenas se o usuário pedir proteção por Bearer Token):
+bun /tmp/relay-mcp/scripts/relay-mcp.ts --port 3001 --autostart --auth
 ```
 
 > Use `--port 3001` (ou outra porta livre) para não conflitar com o app do usuário na porta `3000`. O estado do túnel é isolado por porta em `/tmp`.
@@ -40,8 +40,8 @@ node /tmp/relay-mcp/scripts/relay-mcp.ts --port 3001 --autostart
 
 Aguarde a linha `Público: https://<subdominio>.trycloudflare.com/mcp` nos logs e informe ao usuário:
 
-- **Endpoint MCP público:** `https://<subdominio>.trycloudflare.com/mcp`
-- **Token Bearer (se `--auth` foi usado):** exibido na linha `Auth: Bearer <token>`
+- **Endpoint MCP público:** `https://<subdominio>.trycloudflare.com/mcp` (sem Bearer Token por padrão)
+- **Token Bearer (somente se `--auth` foi usado):** exibido na linha `Auth: Bearer <token>`
 - **Console local (opcional):** `http://127.0.0.1:3001/_tunnel`
 
 Para encerrar, envie `SIGINT`/`SIGTERM` ao processo (encerra o `cloudflared` e todas as sessões de terminal abertas automaticamente).
@@ -100,14 +100,14 @@ Com `middlewareMode: true`, apenas `/mcp`, `/_tunnel`, `/tunnel` e `/api/(tunnel
 {
   "mcpServers": {
     "relay-mcp": {
-      "url": "https://<seu-subdominio>.trycloudflare.com/mcp",
-      "headers": {
-        "Authorization": "Bearer <SEU_TOKEN_SE_ATIVADO>"
-      }
+      "type": "http",
+      "url": "https://<seu-subdominio>.trycloudflare.com/mcp"
     }
   }
 }
 ```
+
+> Se ativar `--auth` (ou o toggle no console `/_tunnel`), adicione `"headers": { "Authorization": "Bearer <SEU_TOKEN>" }`.
 
 ---
 

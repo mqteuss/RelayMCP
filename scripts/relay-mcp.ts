@@ -83,9 +83,10 @@ setActiveTargetPort(cli.port);
 if (cli.workspace) {
   setWorkspaceDir(cli.workspace);
 }
-if (cli.requireAuth || cli.token) {
-  configureMcpAuth({requireToken: true, token: cli.token});
-}
+configureMcpAuth({
+  requireToken: cli.requireAuth || Boolean(cli.token),
+  token: cli.token,
+});
 
 const handler = createTunnelMcpHandler({targetPort: cli.port});
 
