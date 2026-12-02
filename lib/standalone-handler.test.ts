@@ -58,7 +58,7 @@ test('standalone handler serves /_tunnel HTML, /mcp JSON-RPC, and protects /api/
     const initJson = (await initRes.json()) as {
       result: {tools: Array<{name: string}>};
     };
-    assert.equal(initJson.result.tools.length, 16);
+    assert.equal(initJson.result.tools.length, 19);
 
     // Block control mutations from public trycloudflare.com host
     const blockedRes = await fetch(`${srv.baseUrl}/api/tunnel`, {

@@ -38,15 +38,16 @@ export const CACHEABLE_TOOLS = new Set<string>([
   'list_dir',
   'glob_files',
   'grep_files',
-  'git_status',
-  'git_diff',
+  'git_info',
 ]);
 
 export const MUTATING_TOOLS = new Set<string>([
   'write_file',
   'edit_file',
   'apply_patch',
-  'delete_file',
+  'delete_path',
+  'move_path',
+  'install_packages',
   'exec_command',
 ]);
 
@@ -55,8 +56,7 @@ export const TOOL_TTL_MS: Record<string, number> = {
   list_dir: 15_000,
   glob_files: 20_000,
   grep_files: 20_000,
-  git_status: 8_000,
-  git_diff: 8_000,
+  git_info: 8_000,
 };
 
 export class McpToolCache {

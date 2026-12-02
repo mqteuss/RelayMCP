@@ -111,11 +111,12 @@ Com `middlewareMode: true`, apenas `/mcp`, `/_tunnel`, `/tunnel` e `/api/(tunnel
 
 ---
 
-## Ferramentas MCP expostas (16)
+## Ferramentas MCP expostas (19 unificadas)
 
-- **Arquivos e busca:** `read_file`, `write_file`, `edit_file`, `apply_patch`, `delete_file`, `list_dir`, `glob_files`, `grep_files`, `view_image`
-- **Terminal e Git:** `exec_command`, `write_stdin`, `git_status`, `git_diff`
-- **Coordenação assíncrona:** `update_plan`, `collab_send_message`, `collab_read_messages` (quadro compartilhado em `/tmp/relay-mcp-collab-<hash>.json`, sem criar arquivos no projeto)
+- **Arquivos e busca:** `read_file` (único com fatiamento ou lote `paths[]` com cache LRU), `write_file`, `edit_file`, `apply_patch`, `move_path`, `delete_path` (arquivo ou diretório), `list_dir` (listagem ou árvore `depth` 1..5), `glob_files`, `grep_files`
+- **Execução, pacotes e Git:** `exec_command`, `write_stdin`, `check_project` (build/lint/test/typecheck), `install_packages` (npm/bun com timeout de até 180s), `git_info` (`summary` / `status` / `diff` / `log`)
+- **Rede e navegador:** `http_local` (testar APIs em `127.0.0.1`), `fetch_url` (ler docs públicas com bloqueio anti-SSRF), `preview_page` (Chromium headless via `playwright-cli` com `actions` interativas, screenshot PNG, erros de console/rede e overflow), `view_image`
+- **Coordenação assíncrona:** `collab` (`read` / `send` / `update_plan`, salvo em `/tmp/relay-mcp-collab-<hash>.json`, sem criar arquivos no projeto)
 
 ---
 

@@ -254,7 +254,7 @@ function renderStandaloneConsoleHtml(): string {
   </header>
   <main>
     <h1>Ponte MCP do Workspace</h1>
-    <p class="sub">Servidor Node.js independente de framework (funciona com React/Vite, Next.js ou qualquer projeto) expondo 16 ferramentas em <code class="mono">/mcp</code>.</p>
+    <p class="sub">Servidor Node.js independente de framework (funciona com React/Vite, Next.js ou qualquer projeto) expondo 19 ferramentas em <code class="mono">/mcp</code>.</p>
     <div id="alert" class="alert" role="alert"></div>
     <div class="grid">
       <div class="card">
